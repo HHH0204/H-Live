@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>H-Live Overlay</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+.counter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    width: max-content;
+}
+
+.item {
+    background: rgba(0, 0, 0, 0.65);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 26px;
+    font-weight: bold;
+    text-shadow: 1px 1px 3px black;
+}
+
+.number {
+    color: #ffdf00;
+    margin-left: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="counter">
+    <div class="item">
+        🍚 먹어 <span class="number" id="eat">0</span>
+    </div>
+
+    <div class="item">
+        ✋ 그만 <span class="number" id="stop">0</span>
+    </div>
+
+    <div class="item">
+        🍻 건배 <span class="number" id="cheers">0</span>
+    </div>
+</div>
+
+<script>
+const url =
+"https://h-live-6f2f5-default-rtdb.firebaseio.com/counters.json";
+
+async function updateCounters() {
+    try {
+        const response = await fetch(url, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Database error");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("eat").textContent =
+            data?.eat ?? 0;
+
+        document.getElementById("stop").textContent =
+            data?.stop ?? 0;
+
+        document.getElementById("cheers").textContent =
+            data?.cheers ?? 0;
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+updateCounters();
+setInterval(updateCounters, 2000);
+</script>
+
+</body>
+</html>
