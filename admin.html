@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>현주키우기 관리자</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 25px;
+  background: #fff4e5;
+  font-family: Arial, sans-serif;
+  color: #69402e;
+  text-align: center;
+}
+.container {
+  max-width: 440px;
+  margin: auto;
+  background: white;
+  padding: 24px;
+  border-radius: 25px;
+  box-shadow: 0 8px 30px #d8bca650;
+}
+h1 { font-size: 28px; }
+.fox { font-size: 65px; }
+input {
+  width: 100%;
+  padding: 15px;
+  margin: 7px 0;
+  border: 1px solid #e4cdbb;
+  border-radius: 12px;
+  font-size: 16px;
+}
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #69402e;
+  touch-action: manipulation;
+}
+button:disabled { opacity: 0.5; }
+.login {
+  width: 100%;
+  background: #ffc58e;
+  margin-top: 10px;
+}
+.counter {
+  padding: 18px;
+  margin: 12px 0;
+  border-radius: 18px;
+}
+.eat { background: #ffe0df; }
+.stop { background: #eae7e5; }
+.cheers { background: #ffe9b5; }
+.number {
+  font-size: 45px;
+  font-weight: bold;
+  margin: 10px;
+}
+.controls {
+  display: flex;
+  gap: 10px;
+}
+.controls button {
+  flex: 1;
+  background: white;
+}
+.reset {
+  width: 100%;
+  background: #ffc58e;
+  margin-top: 10px;
+}
+.logout {
+  background: #eeeeee;
+  margin-top: 15px;
+  width: 100%;
+}
+#status {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="fox">🦊</div>
+<h1>현주키우기</h1>
+<p>방송 관리자 페이지 ♡</p>
+
+<div id="loginBox">
+  <input id="email" type="email"
+    placeholder="관리자 이메일">
+  <input id="password" type="password"
+    placeholder="비밀번호">
+  <button class="login" id="login">
+    로그인
+  </button>
+</div>
+
+<div id="panel" hidden>
+
+  <div class="counter eat">
+    <strong>🍚 먹어</strong>
+    <div class="number" id="eat">0</div>
+    <div class="controls">
+      <button data-key="eat" data-step="-1">−1</button>
+      <button data-key="eat" data-step="1">+1</button>
+    </div>
+  </div>
+
+  <div class="counter stop">
+    <strong>🚫 먹지마</strong>
+    <div class="number" id="stop">0</div>
+    <div class="controls">
+      <button data-key="stop" data-step="-1">−1</button>
+      <button data-key="stop" data-step="1">+1</button>
+    </div>
+  </div>
+
+  <div class="counter cheers">
+    <strong>🍻 짠</strong>
+    <div class="number" id="cheers">0</div>
+    <div class="controls">
+      <button data-key="cheers" data-step="-1">−1</button>
+      <button data-key="cheers" data-step="1">+1</button>
+    </div>
+  </div>
+
+  <button class="reset" id="reset">
+    🔄 전체 초기화
+  </button>
+
+  <button class="logout" id="logout">
+    로그아웃
+  </button>
+
+</div>
+
+<p id="status">연결 중...</p>
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+  getDatabase,
+  ref,
+  onValue,
+  runTransaction,
+  set
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDb2PMtPVtgHQd5gyuR3SQt6tVGaCNn2m8",
+  authDomain: "h-live-6f2f5.firebaseapp.com",
+  databaseURL: "https://h-live-6f2f5-default-rtdb.firebaseio.com",
+  projectId: "h-live-6f2f5",
+  storageBucket: "h-live-6f2f5.firebasestorage.app",
+  messagingSenderId: "55978962884",
+  appId: "1:55978962884:web:f040d0417d6a3eb01a3e91"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const $ = id => document.getElementById(id);
+const status = message => {
+  $("status").textContent = message;
+};
+
+$("login").onclick = async () => {
+  $("login").disabled = true;
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
+    $("password").value = "";
+  } catch (error) {
+    status("로그인 실패: " + error.code);
+  } finally {
+    $("login").disabled = false;
+  }
+};
+
+$("logout").onclick = async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  $("loginBox").hidden = !!user;
+  $("panel").hidden = !user;
+  status(user ? "🟢 로그인 완료" : "관리자 로그인이 필요합니다.");
+});
+
+onValue(ref(db, "counters"), snapshot => {
+  const data = snapshot.val() || {};
+  $("eat").textContent = data.eat ?? 0;
+  $("stop").textContent = data.stop ?? 0;
+  $("cheers").textContent = data.cheers ?? 0;
+}, error => status(error.message));
+
+document.querySelectorAll("[data-key]").forEach(button => {
+  button.onclick = async () => {
+    if (!auth.currentUser) return;
+    try {
+      const key = button.dataset.key;
+      const step = Number(button.dataset.step);
+      await runTransaction(
+        ref(db, "counters/" + key),
+        value => Math.max(0, (value ?? 0) + step)
+      );
+      status("🟢 저장 완료");
+    } catch (error) {
+      status("변경 실패: " + error.message);
+    }
+  };
+});
+
+$("reset").onclick = async () => {
+  if (!auth.currentUser) return;
+  if (!confirm("모든 숫자를 초기화할까요?")) return;
+  try {
+    await set(ref(db, "counters"), {
+      eat: 0,
+      stop: 0,
+      cheers: 0
+    });
+    status("초기화 완료!");
+  } catch (error) {
+    status("초기화 실패: " + error.message);
+  }
+};
+
+</script>
+</body>
+</html>
